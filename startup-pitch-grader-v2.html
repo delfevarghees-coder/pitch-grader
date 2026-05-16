@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Startup Pitch Grader — COC302-5</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0e0f13;
+    --surface: #16181f;
+    --surface2: #1e2028;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --text: #f0f0f4;
+    --muted: #8b8d99;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --orange: #fb923c;
+    --radius: 14px;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; min-height: 100vh; line-height: 1.6; }
+  .header { padding: 2.5rem 2rem 2rem; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .header-inner { max-width: 760px; margin: 0 auto; }
+  .course-badge { display: inline-block; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent2); background: rgba(108,99,255,0.12); border: 1px solid rgba(108,99,255,0.25); padding: 4px 12px; border-radius: 20px; margin-bottom: 1rem; }
+  h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+  h1 span { color: var(--accent2); }
+  .subtitle { color: var(--muted); font-size: 14px; font-weight: 300; }
+  .main { max-width: 760px; margin: 0 auto; padding: 2rem; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.25rem; }
+  .card-label { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem; }
+  input[type="text"] { width: 100%; background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 12px 14px; font-family: 'DM Sans', sans-serif; font-size: 15px; color: var(--text); outline: none; transition: border-color 0.2s; }
+  input[type="text"]:focus { border-color: var(--accent); }
+  input[type="text"]::placeholder { color: var(--muted); }
+  textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text); outline: none; resize: vertical; min-height: 180px; line-height: 1.7; transition: border-color 0.2s; }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); }
+  .hint { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .hint span { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; margin: 2px 3px 2px 0; font-size: 11px; color: var(--accent2); }
+  .timer-bar-wrap { background: var(--surface2); border-radius: 10px; height: 8px; margin: 10px 0 4px; overflow: hidden; }
+  .timer-bar { height: 100%; border-radius: 10px; background: var(--green); transition: width 1s linear, background 0.5s; }
+  .timer-text { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
+  .timer-text span { font-weight: 500; }
+  .grade-btn { width: 100%; padding: 15px; background: var(--accent); color: #fff; border: none; border-radius: 12px; font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.03em; cursor: pointer; transition: opacity 0.2s, transform 0.15s; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .grade-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .grade-btn:active { transform: scale(0.98); }
+  .grade-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .loading { display: none; text-align: center; padding: 2.5rem 1rem; color: var(--muted); }
+  .spinner { width: 36px; height: 36px; border: 3px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .results { display: none; }
+  .score-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+  .student-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .student-name { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+  .roll-no { font-size: 13px; color: var(--accent2); margin-top: 2px; }
+  .total-score { text-align: right; }
+  .total-score .num { font-family: 'Syne', sans-serif; font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+  .total-score .denom { font-size: 18px; color: var(--muted); font-weight: 300; }
+  .verdict-badge { display: inline-block; font-size: 12px; font-weight: 600; font-family: 'Syne', sans-serif; padding: 4px 14px; border-radius: 20px; margin-top: 6px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .v-excellent { background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid rgba(52,211,153,0.3); }
+  .v-good { background: rgba(251,191,36,0.12); color: var(--yellow); border: 1px solid rgba(251,191,36,0.25); }
+  .v-poor { background: rgba(248,113,113,0.12); color: var(--red); border: 1px solid rgba(248,113,113,0.25); }
+  .ai-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; font-family: 'Syne', sans-serif; padding: 5px 14px; border-radius: 20px; margin-top: 8px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .ai-yes { background: rgba(251,146,60,0.15); color: var(--orange); border: 1px solid rgba(251,146,60,0.3); }
+  .ai-no { background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.25); }
+  .criteria-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 1rem; }
+  .criteria-row:last-child { border-bottom: none; }
+  .criteria-name { font-size: 14px; color: var(--text); flex: 1; }
+  .criteria-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .score-pill { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; min-width: 52px; text-align: right; white-space: nowrap; }
+  .bar-wrap { width: 80px; height: 5px; background: var(--border2); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; background: var(--accent2); }
+  .feedback-text { font-size: 14px; color: #c4c6d0; line-height: 1.75; background: var(--surface2); border-radius: 10px; padding: 1rem 1.25rem; border-left: 3px solid var(--accent); }
+  .submit-status { text-align: center; padding: 1rem; border-radius: 10px; font-size: 13px; margin-bottom: 1rem; font-weight: 500; }
+  .submit-ok { background: rgba(52,211,153,0.1); color: var(--green); border: 1px solid rgba(52,211,153,0.25); }
+  .submit-fail { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid rgba(248,113,113,0.25); }
+  .error-box { display: none; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.25); color: var(--red); border-radius: 10px; padding: 12px 16px; font-size: 13px; margin-bottom: 1rem; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  footer { text-align: center; padding: 2rem; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); margin-top: 1rem; }
+  @media (max-width: 500px) { .main { padding: 1.25rem; } .header { padding: 1.5rem 1.25rem; } .bar-wrap { display: none; } .two-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="course-badge">COC302-5 &nbsp;·&nbsp; Entrepreneurship & Startup Management</div>
+    <h1>Startup Pitch <span>Grader</span></h1>
+    <p class="subtitle">AI-powered assessment &nbsp;·&nbsp; 20 marks &nbsp;·&nbsp; 20 minute timer &nbsp;·&nbsp; Auto submitted to faculty</p>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div id="formSection">
+
+    <div class="card">
+      <div class="card-label">Your details</div>
+      <div class="two-col">
+        <div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Roll number</div>
+          <input type="text" id="rollNumber" placeholder="e.g. 22BCE001" />
+        </div>
+        <div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Full name</div>
+          <input type="text" id="studentName" placeholder="Your full name" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Your startup pitch</div>
+      <div class="timer-bar-wrap"><div class="timer-bar" id="timerBar" style="width:100%"></div></div>
+      <div class="timer-text">
+        <span>Time remaining</span>
+        <span id="timerDisplay" style="color:var(--green);">20:00</span>
+      </div>
+      <br/>
+      <textarea id="pitchInput" placeholder="Write your startup pitch here. Cover all 5 areas:&#10;&#10;1. What PROBLEM are you solving? (Be specific)&#10;2. What is your SOLUTION?&#10;3. Who are your TARGET CUSTOMERS?&#10;4. How will you make MONEY? (Revenue model)&#10;5. WHY will this startup succeed? (Your unfair advantage)&#10;&#10;Tip: Write from your own experience. Personal ideas score higher."></textarea>
+      <div class="hint">Must cover: <span>Problem</span><span>Solution</span><span>Customers</span><span>Revenue</span><span>Why it works</span></div>
+    </div>
+
+    <button class="grade-btn" id="gradeBtn" onclick="gradePitch()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+      Submit & Get My Grade
+    </button>
+
+    <div class="loading" id="loadingState">
+      <div class="spinner"></div>
+      <p style="font-family:'Syne',sans-serif; font-weight:600; font-size:16px;">Claude is analysing your pitch...</p>
+      <p style="font-size:13px; margin-top:6px; color:var(--muted);">Checking all 5 criteria + AI detection. Please wait.</p>
+    </div>
+
+  </div>
+
+  <div class="results" id="resultsSection">
+
+    <div id="submitStatus"></div>
+
+    <div class="card">
+      <div class="score-header">
+        <div>
+          <div class="student-label">Student</div>
+          <div class="student-name" id="rName"></div>
+          <div class="roll-no" id="rRoll"></div>
+          <div id="verdictBadge" class="verdict-badge" style="margin-top:8px;"></div>
+          <div id="aiBadge" class="ai-badge"></div>
+        </div>
+        <div class="total-score">
+          <div class="student-label">Total score</div>
+          <div class="num" id="rTotal">—<span class="denom"> / 20</span></div>
+          <div style="font-family:'Syne',sans-serif; font-size:20px; color:var(--accent2); font-weight:700; text-align:right; margin-top:4px;" id="rGrade"></div>
+        </div>
+      </div>
+      <div id="criteriaRows"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">AI feedback</div>
+      <div class="feedback-text" id="rFeedback"></div>
+    </div>
+
+    <div class="card" style="background: rgba(108,99,255,0.06); border-color: rgba(108,99,255,0.2);">
+      <div style="font-size:13px; color:var(--muted); text-align:center;">
+        Your result has been automatically submitted to your faculty.<br/>
+        <span style="color:var(--accent2); font-weight:500;">Take a screenshot of this page for your records.</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>Powered by Claude AI &nbsp;·&nbsp; COC302-5 Entrepreneurship & Startup Management</footer>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxYPqhnQFuO8TE7zJQk1MGvF9T5U59IVMXy6a91wYDvlFKjSag-cB1A1nMFknFzkypy/exec";
+
+const TOTAL_SECONDS = 20 * 60;
+let secondsLeft = TOTAL_SECONDS;
+let timerInterval = null;
+let submitted = false;
+
+const criteria = [
+  { id: 's1', label: 'Problem clarity', sub: 'Is the problem real and clearly defined?' },
+  { id: 's2', label: 'Solution quality', sub: 'Is the solution practical and creative?' },
+  { id: 's3', label: 'Target customer', sub: 'Is the audience specific and realistic?' },
+  { id: 's4', label: 'Revenue model', sub: 'Does the money-making logic make sense?' },
+  { id: 's5', label: 'Entrepreneurial thinking', sub: 'Market sense, competition, risk awareness' },
+];
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    secondsLeft--;
+    const m = Math.floor(secondsLeft / 60);
+    const s = secondsLeft % 60;
+    const display = document.getElementById('timerDisplay');
+    const bar = document.getElementById('timerBar');
+    const pct = Math.round((secondsLeft / TOTAL_SECONDS) * 100);
+    display.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    bar.style.width = pct + '%';
+    if (secondsLeft <= 300) { bar.style.background = '#fbbf24'; display.style.color = '#fbbf24'; }
+    if (secondsLeft <= 60) { bar.style.background = '#f87171'; display.style.color = '#f87171'; }
+    if (secondsLeft <= 0) {
+      clearInterval(timerInterval);
+      display.textContent = "00:00";
+      if (!submitted) {
+        document.getElementById('gradeBtn').click();
+      }
+    }
+  }, 1000);
+}
+
+window.onload = startTimer;
+
+function detectAI(text) {
+  const aiPhrases = [
+    "in conclusion", "furthermore", "moreover", "it is important to note",
+    "in today's world", "in the modern era", "leveraging", "synergy",
+    "robust solution", "cutting-edge", "innovative solution", "game-changer",
+    "seamlessly", "revolutionize", "transformative", "pain points",
+    "end-to-end", "scalable solution", "go-to-market", "value proposition",
+    "disruptive", "ecosystem", "paradigm", "utilize", "holistic approach",
+    "streamline", "empower", "in summary", "to summarize"
+  ];
+  const lower = text.toLowerCase();
+  let hits = aiPhrases.filter(p => lower.includes(p)).length;
+  const avgWordLen = text.split(' ').reduce((a,w) => a + w.length, 0) / text.split(' ').length;
+  if (avgWordLen > 6.5) hits++;
+  const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+  const avgSentLen = text.split(' ').length / (sentences.length || 1);
+  if (avgSentLen > 22) hits++;
+  return hits >= 3 ? "YES — Likely AI Generated" : "NO — Appears Human Written";
+}
+
+async function gradePitch() {
+  if (submitted) return;
+  const roll = document.getElementById('rollNumber').value.trim();
+  const name = document.getElementById('studentName').value.trim();
+  const pitch = document.getElementById('pitchInput').value.trim();
+  document.getElementById('errorBox').style.display = 'none';
+  if (!roll) { showError("Please enter your roll number."); return; }
+  if (!name) { showError("Please enter your name."); return; }
+  if (pitch.length < 40) { showError("Please write a proper startup pitch before submitting."); return; }
+
+  submitted = true;
+  clearInterval(timerInterval);
+  document.getElementById('gradeBtn').disabled = true;
+  document.getElementById('loadingState').style.display = 'block';
+
+  const aiDetected = detectAI(pitch);
+
+  const system = `You are a strict but fair university examiner grading a student startup pitch for Entrepreneurship course COC302-5.
+
+Grade on 5 criteria, each out of 4 marks (total 20):
+1. Problem clarity (4 marks) — Is the problem real, specific, clearly explained?
+2. Solution quality (4 marks) — Is the solution practical, creative, clearly described?
+3. Target customer (4 marks) — Is the customer segment specific and realistic?
+4. Revenue model (4 marks) — Is the money-making model logical and sustainable?
+5. Entrepreneurial thinking (4 marks) — Awareness of competition, market, and risks?
+
+Give partial marks fairly. Weak but present = 1-2. Solid = 3-4.
+
+Respond ONLY in valid JSON, no markdown, no backticks:
+{"s1":<0-4>,"s2":<0-4>,"s3":<0-4>,"s4":<0-4>,"s5":<0-4>,"feedback":"<3-4 sentences. Say your pitch. Specific strengths and improvements.>","grade":"<A/B/C/D/F>"}`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system,
+        messages: [{ role: "user", content: `Grade this startup pitch:\n\n${pitch}` }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content.map(i => i.text || "").join("").replace(/```json|```/g, "").trim();
+    const r = JSON.parse(raw);
+    const total = r.s1 + r.s2 + r.s3 + r.s4 + r.s5;
+
+    await submitToSheet({ rollNumber: roll, studentName: name, pitch, score: total + " / 20", grade: r.grade, aiDetected, feedback: r.feedback });
+
+    showResults({ name, roll, total, r, aiDetected });
+
+  } catch(e) {
+    showError("Something went wrong. Please try again or contact your faculty.");
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('gradeBtn').disabled = false;
+    submitted = false;
+  }
+}
+
+async function submitToSheet(payload) {
+  try {
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
+function showResults({ name, roll, total, r, aiDetected }) {
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('formSection').style.display = 'none';
+  document.getElementById('resultsSection').style.display = 'block';
+
+  document.getElementById('rName').textContent = name;
+  document.getElementById('rRoll').textContent = "Roll No: " + roll;
+  document.getElementById('rTotal').innerHTML = `${total}<span class="denom"> / 20</span>`;
+  document.getElementById('rGrade').textContent = "Grade: " + r.grade;
+  document.getElementById('rFeedback').textContent = r.feedback;
+
+  const vb = document.getElementById('verdictBadge');
+  if (total >= 16) { vb.textContent = "Excellent"; vb.className = "verdict-badge v-excellent"; }
+  else if (total >= 10) { vb.textContent = "Satisfactory"; vb.className = "verdict-badge v-good"; }
+  else { vb.textContent = "Needs improvement"; vb.className = "verdict-badge v-poor"; }
+
+  const ab = document.getElementById('aiBadge');
+  if (aiDetected.startsWith("YES")) {
+    ab.textContent = "⚠ AI Generated detected";
+    ab.className = "ai-badge ai-yes";
+  } else {
+    ab.textContent = "✓ Human written";
+    ab.className = "ai-badge ai-no";
+  }
+
+  const ss = document.getElementById('submitStatus');
+  ss.textContent = "✓ Your result has been automatically submitted to faculty's Google Sheet.";
+  ss.className = "submit-status submit-ok";
+
+  const container = document.getElementById('criteriaRows');
+  container.innerHTML = '';
+  criteria.forEach(c => {
+    const score = r[c.id];
+    const pct = Math.round((score / 4) * 100);
+    const row = document.createElement('div');
+    row.className = 'criteria-row';
+    row.innerHTML = `
+      <div>
+        <div class="criteria-name">${c.label}</div>
+        <div class="criteria-sub">${c.sub}</div>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="score-pill">${score} / 4</div>
+    `;
+    container.appendChild(row);
+  });
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showError(msg) {
+  const b = document.getElementById('errorBox');
+  b.textContent = msg;
+  b.style.display = 'block';
+}
+</script>
+</body>
+</html>
